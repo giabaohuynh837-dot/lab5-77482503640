@@ -2,12 +2,12 @@
 # Nhat ky loi Lab 5
 
 ## Loi trong rtl/mul16.sv (buoc 2)
+- Smoke test (make sim): PASS, 206/206 phép nhân đúng.
+- tb_mul16 (make sim TB_TOP=tb_mul16), dòng LOI đầu tiên: phép nhân 13 × 11, p=0x00000000, mong đợi 0x0000008f.
+- Trên dạng sóng: tại cạnh handshake, a=000d, b=000b; sau đó a, b đổi thành 0000. mplier=000b rồi dịch phải; acc không cộng ở chu kỳ CALC đầu dù mplier[0]=1
+- Vì sao smoke test không chạy thấy lỗi này: smoke test giữ a, b ổn định sau khi gửi yêu cầu.
+- Dòng RTL sai và cách sửa: đổi `if (b[cnt]) acc <= acc + mcand;` thành `if (mplier[0]) acc <= acc + mcand;`.
 
-- Smoke test (make sim):
-- tb_mul16 (make sim TB_TOP=tb_mul16), dong LOI dau tien:
-- Tren dang song: phep nhan nao, thoi diem, tin hieu nao khac voi dac ta:
-- Vi sao smoke test khong thay:
-- Dong RTL sai va cach sua:
 
 ## 5 ban RTL cua giang vien
 
