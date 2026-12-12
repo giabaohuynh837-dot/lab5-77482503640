@@ -1,3 +1,4 @@
+
 # Nhat ky loi Lab 5
 
 ## Loi trong rtl/mul16.sv (buoc 2)
@@ -12,12 +13,12 @@
 
 | Ban | Smoke test (make bug N=..) | tb_mul16 (make bug N=.. TB_TOP=tb_mul16) |
 |-----|--------------------------------|------------------------------------------|
-| 1   |                                |                                          |
-| 2   |                                |                                          |
-| 3   |                                |                                          |
-| 4   |                                |                                          |
-| 5   |                                |                                          |
-
+| 1   | PASS                           |                                          |
+| 2   | PASS                           |                                          |
+| 3   | FAIL                           |                                          |
+| 4   | FAIL                           |                                          |
+| 5   | PASS                           |                                          |
+Smoke test khong thu: (1) resp_ready = 0 (backpressure), (2) gui yeu cau moi khi bo nhan con ban (moi phep nhan xong het roi moi gui phep sau).
 ## Ban 1
 
 - Dong LOI dau tien:
