@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // =============================================================
-// Testbench Lab 5 cho mul16 - KHUNG. Sinh vien viet cac phan TODO
+// Testbench Lab 5 cho mul16 - KHUNG. Sinh vien viet cac phan can lam
 // theo tung buoc cua tai lieu Lab 5. Chay: make sim TB_TOP=tb_mul16
 // =============================================================
 module tb_mul16;
@@ -53,7 +53,8 @@ module tb_mul16;
     int unsigned r_bp;
     always @(negedge clk) begin
         r_bp = $urandom;
-        resp_ready = (r_bp[1:0] != 2'b00);   // 3/4 so chu ky san sang
+    
+            resp_ready = (r_bp[1:0] != 2'b00);   // 3/4 so chu ky san sang
     end
     // ---------- Scoreboard, kiem tra giao thuc, do phu ----------
     logic [2*W-1:0] exp_q [0:MAXQ-1];   // hang doi vong: ket qua mong doi
@@ -63,6 +64,7 @@ module tb_mul16;
     logic rst_truoc  = 1'b1;
     logic dang_tinh  = 1'b0;   // dang cho ket qua cua yeu cau vua nhan
     int   cho        = 0;      // so chu ky da cho
+    int cov_bp = 0, cov_cho = 0, cov_b15 = 0, cov_zero = 0, cov_max = 0;
     always @(posedge clk) begin
         if (!rst) begin
 		        // A4
@@ -80,7 +82,7 @@ module tb_mul16;
             errors = errors + 1;
             if (errors <= 10) $display("LOI A2 t=%0t: req_ready va resp_valid cung bang 1", $time);
         end
-	// A3
+	       // A3
         if (dang_tinh) begin
             if (resp_valid) begin
                 if (cho != W) begin
@@ -92,33 +94,40 @@ module tb_mul16;
                 cho = cho + 1;
             end
         end
-            // nhan ket qua
-if (resp_valid && resp_ready) begin
-    if (rd == wr) begin
-        errors = errors + 1;
-        if (errors <= 10) $display("LOI t=%0t: ket qua thua, khong co yeu cau dang cho, p=0x%h", $time, p);
-    end else begin
-        if (p !== exp_q[rd % MAXQ]) begin
-            errors = errors + 1;
-            if (errors <= 10) $display("LOI t=%0t: ket qua thu %0d p=0x%h, mong doi 0x%h", $time, rd + 1, p, exp_q[rd % MAXQ]);
+                // dem do phu (truoc khi nhan ket qua)
+        if (resp_valid && !resp_ready) cov_bp  = cov_bp + 1;
+        if (req_valid && !req_ready)   cov_cho = cov_cho + 1;
+
+        // nhan ket qua
+        if (resp_valid && resp_ready) begin
+            if (rd == wr) begin
+                errors = errors + 1;
+                if (errors <= 10) $display("LOI t=%0t: ket qua thua, khong co yeu cau dang cho, p=0x%h", $time, p);
+            end else begin
+                if (p !== exp_q[rd % MAXQ]) begin
+                    errors = errors + 1;
+                    if (errors <= 10) $display("LOI t=%0t: ket qua thu %0d p=0x%h, mong doi 0x%h", $time, rd + 1, p, exp_q[rd % MAXQ]);
+                end
+                rd = rd + 1;
+            end
+            n_nhan = n_nhan + 1;
         end
-        rd = rd + 1;
+
+        // nhan yeu cau
+        if (req_valid && req_ready) begin
+            exp_q[wr % MAXQ] = {{W{1'b0}}, a} * {{W{1'b0}}, b};
+            wr = wr + 1;
+            cho = 0;
+            dang_tinh = 1'b1;
+            if (b[W-1] == 1'b1) cov_b15 = cov_b15 + 1;
+            if (a == '0 || b == '0) cov_zero = cov_zero + 1;
+            if (a == {W{1'b1}} && b == {W{1'b1}}) cov_max = cov_max + 1;
+        end
+        giu_truoc = resp_valid && !resp_ready;
+        p_truoc   = p;
     end
-    n_nhan = n_nhan + 1;
+    rst_truoc = rst;
 end
-            // nhan yeu cau
-            if (req_valid && req_ready) begin
-                exp_q[wr % MAXQ] = {{W{1'b0}}, a} * {{W{1'b0}}, b};
-                wr = wr + 1;
-           	cho = 0;
-	    	dang_tinh = 1'b1;
-		end
-		giu_truoc = resp_valid && !resp_ready;
-		p_truoc   = p; 
-        end
-	rst_truoc = rst;
-    end
-    // TODO (buoc 5): dem do phu (trong cung khoi always)
 
     // ---------- Chuong trinh chinh ----------
     int t;
@@ -151,8 +160,14 @@ end
             @(posedge clk);
             t = t + 1;
         end
+    $display("Do phu: backpressure %0d, yeu cau phai cho %0d, b[15]=1 %0d, co so 0 %0d, 0xFFFF x 0xFFFF %0d",
+             cov_bp, cov_cho, cov_b15, cov_zero, cov_max);
+    if ((cov_bp == 0) || (cov_cho == 0) || (cov_b15 == 0) ||
+        (cov_zero == 0) || (cov_max == 0)) begin
+        errors = errors + 1;
+        $display("LOI: THIEU DO PHU");
+    end
 
-        // TODO (buoc 5): in do phu va bao loi neu thieu
 
         if (n_gui != N + 8) begin
             errors = errors + 1;
